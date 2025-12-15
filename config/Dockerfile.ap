@@ -1,0 +1,63 @@
+FROM alpine:latest
+
+# Instalar herramientas de red y Zabbix agent
+RUN apk add --no-cache \
+    bash \
+    iproute2 \
+    iptables \
+    net-tools \
+    iputils \
+    curl \
+    net-snmp \
+    net-snmp-tools \
+    zabbix-agent2
+
+# Crear directorios necesarios
+RUN mkdir -p /etc/ap /scripts /var/log/ap
+
+# Crear configuración básica de SNMP
+RUN mkdir -p /etc/snmp && \
+    echo "agentAddress udp:161" > /etc/snmp/snmpd.conf && \
+    echo "rocommunity public default" >> /etc/snmp/snmpd.conf && \
+    echo "syslocation \"InterMedia Lab - AP\"" >> /etc/snmp/snmpd.conf && \
+    echo "syscontact \"admin@intermedia.local\"" >> /etc/snmp/snmpd.conf && \
+    echo "sysname \"ap-lab\"" >> /etc/snmp/snmpd.conf
+
+# Copiar script de métricas de red
+COPY ap-scripts/network_metrics.sh /scripts/network_metrics.sh
+RUN chmod +x /scripts/network_metrics.sh
+
+# Configurar Zabbix Agent 2 en modo activo
+RUN mkdir -p /var/log/ap /var/log/zabbix && \
+    echo "Server=zabbix-server" > /etc/zabbix/zabbix_agent2.conf && \
+    echo "ServerActive=zabbix-server:10051" >> /etc/zabbix/zabbix_agent2.conf && \
+    echo "Hostname=ap-simulado" >> /etc/zabbix/zabbix_agent2.conf && \
+    echo "LogFile=/var/log/zabbix/zabbix_agent2.log" >> /etc/zabbix/zabbix_agent2.conf && \
+    echo "RefreshActiveChecks=120" >> /etc/zabbix/zabbix_agent2.conf && \
+    echo "UnsafeUserParameters=1" >> /etc/zabbix/zabbix_agent2.conf && \
+    echo "UserParameter=device.status,/scripts/network_metrics.sh device.status" >> /etc/zabbix/zabbix_agent2.conf && \
+    echo "UserParameter=bandwidth.in,/scripts/network_metrics.sh bandwidth.in" >> /etc/zabbix/zabbix_agent2.conf && \
+    echo "UserParameter=bandwidth.out,/scripts/network_metrics.sh bandwidth.out" >> /etc/zabbix/zabbix_agent2.conf && \
+    echo "UserParameter=latency.ping,/scripts/network_metrics.sh latency.ping" >> /etc/zabbix/zabbix_agent2.conf && \
+    echo "UserParameter=packets.in,/scripts/network_metrics.sh packets.in" >> /etc/zabbix/zabbix_agent2.conf && \
+    echo "UserParameter=packets.out,/scripts/network_metrics.sh packets.out" >> /etc/zabbix/zabbix_agent2.conf && \
+    echo "UserParameter=connection.count,/scripts/network_metrics.sh connection.count" >> /etc/zabbix/zabbix_agent2.conf && \
+    echo "UserParameter=wifi.clients,/scripts/network_metrics.sh wifi.clients" >> /etc/zabbix/zabbix_agent2.conf
+
+# Script de inicio
+RUN echo '#!/bin/bash' > /scripts/start.sh && \
+    echo 'echo "Iniciando Access Point Simulado..."' >> /scripts/start.sh && \
+    echo 'echo "Hostname: ${HOSTNAME}"' >> /scripts/start.sh && \
+    echo 'echo "AP ID: ${AP_ID}"' >> /scripts/start.sh && \
+    echo 'ip link set dev eth0 up 2>/dev/null || true' >> /scripts/start.sh && \
+    echo 'echo "Iniciando SNMP daemon..."' >> /scripts/start.sh && \
+    echo 'snmpd -f -Lo -C -c /etc/snmp/snmpd.conf &' >> /scripts/start.sh && \
+    echo 'echo "Iniciando Zabbix Agent 2..."' >> /scripts/start.sh && \
+    echo 'zabbix_agent2 -c /etc/zabbix/zabbix_agent2.conf &' >> /scripts/start.sh && \
+    echo 'echo "AP iniciado correctamente"' >> /scripts/start.sh && \
+    echo 'tail -f /dev/null' >> /scripts/start.sh && \
+    chmod +x /scripts/start.sh
+
+EXPOSE 161/udp 10050
+
+CMD ["/scripts/start.sh"]
