@@ -1,0 +1,80 @@
+# Binaries
+*.exe
+*.out
+*.o
+*.a
+*.so
+*.dylib
+src/agent/intermedia-agent
+api/intermedia-api
+
+# Go
+api/vendor/
+api/*.test
+api/*.prof
+
+# C/C++
+src/*.o
+src/*.a
+src/.deps/
+src/.libs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Docker
+config/grafana/data/
+config/grafana/logs/
+*.log
+
+# Zabbix
+config/zabbix/data/
+
+# Environment
+.env
+.env.local
+*.pem
+*.key
+*.crt
+
+# Build artifacts
+build/
+dist/
+bin/
+
+# Dependencies
+node_modules/
+go.sum
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+logs/
+*.log
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Coverage
+coverage/
+*.cover
+*.coverage
+
+# Backup files
+*.bak
+*.backup
+*~
